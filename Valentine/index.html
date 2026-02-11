@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Will you be my Valentine?</title>
+
+  <style>
+    :root{
+      --bg1:#ffe6ee;
+      --bg2:#ffd1dc;
+      --card:#ffffffd9;
+      --text:#2b2b2b;
+      --accent:#ff4d6d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+      overflow:hidden;
+      background: radial-gradient(circle at top, var(--bg1), var(--bg2));
+    }
+
+    /* ================= CARD ================= */
+    .card{
+      width:min(760px, 92vw);
+      background: var(--card);
+      backdrop-filter: blur(10px);
+      border-radius: 26px;
+      padding: 34px;
+      text-align:center;
+      box-shadow: 0 20px 60px rgba(0,0,0,.18);
+      position:relative;
+      z-index: 6;
+    }
+
+    h1{
+      margin:0 0 12px;
+      font-size: clamp(30px, 4vw, 48px);
+    }
+
+    p{
+      font-size: clamp(16px, 2.2vw, 18px);
+      line-height: 1.6;
+      margin: 0 0 22px;
+    }
+
+    .buttons{
+      display:flex;
+      gap: 14px;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+
+    button{
+      border:none;
+      border-radius:999px;
+      padding:14px 22px;
+      font-size:16px;
+      cursor:pointer;
+      box-shadow: 0 10px 24px rgba(0,0,0,.14);
+      transition: transform .12s ease;
+      user-select: none;
+    }
+    button:active{ transform: scale(.98); }
+
+    .yes{ background: var(--accent); color:white; }
+    .yes-million{ background:white; color:var(--accent); border:2px solid var(--accent); }
+
+    /* ================= HEARTS ================= */
+    .heart{
+      position:absolute;
+      width:18px;
+      height:18px;
+      background:var(--accent);
+      transform:rotate(45deg);
+      opacity:.14;
+      border-radius:4px;
+      animation: floatUp linear infinite;
+      pointer-events:none;
+      z-index:1;
+    }
+    .heart::before, .heart::after{
+      content:"";
+      position:absolute;
+      width:18px;
+      height:18px;
+      background:inherit;
+      border-radius:50%;
+    }
+    .heart::before{ left:-9px; }
+    .heart::after{ top:-9px; }
+
+    @keyframes floatUp{
+      from{ transform: translateY(20vh) rotate(45deg); }
+      to{ transform: translateY(-120vh) rotate(45deg); }
+    }
+
+    /* ================= FLOATING PHOTOS ================= */
+    .photo-float{
+      position:absolute;
+      width:300px;
+      aspect-ratio:3/4;
+      background: rgba(255,255,255,.92);
+      padding:10px 10px 18px;
+      border-radius:16px;
+      box-shadow: 0 18px 50px rgba(0,0,0,.18);
+      animation: popFade 3s ease-in-out forwards;
+      pointer-events:none;
+      z-index:2;
+    }
+
+    /* 🔒 CRITICAL FIX: image locked perfectly inside frame */
+    .photo-float img{
+      width:100%;
+      height:100%;
+      display:block;
+      object-fit:cover;
+      object-position:center center;
+      border-radius:12px;
+
+      /* absolutely no transforms on images */
+      transform:none !important;
+    }
+
+    @keyframes popFade{
+      0%   { opacity:0; transform: scale(.98); }
+      12%  { opacity:1; transform: scale(1); }
+      88%  { opacity:1; transform: translateY(-6px) scale(1.01); }
+      100% { opacity:0; transform: translateY(-10px) scale(.99); }
+    }
+
+    @media (max-width: 600px){
+      .photo-float{ width: 220px; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card" id="card">
+    <h1>Dear Aashna 💘</h1>
+
+    <p>
+      Before I was your husband, I was the luckiest boyfriend — our first Valentine with you on the Harbour, hoping this would be forever.<br><br>
+      Now it is.<br><br>
+      Our first Valentine’s Day as husband and wife feels like the beginning of a lifetime of moments just like this. I am the luckiest husband alive and grateful for what we have.<br><br>
+      Will you be my Valentine now, and forever?
+    </p>
+
+    <div class="buttons">
+      <button class="yes" onclick="goToPhoto()">Yes 💖</button>
+      <button class="yes-million" onclick="goToPhoto()">Yes, a million times 💍💘</button>
+    </div>
+  </div>
+
+  <script>
+    // Floating photos ONLY (final photos are on photo.html)
+    const PHOTO_FILES = ["us1.jpg","us2.jpg","us3.jpg"];
+
+    function goToPhoto(){ window.location.href = "photo.html"; }
+
+    // Hearts
+    function makeHeart(){
+      const h=document.createElement('div');
+      h.className='heart';
+      h.style.left=Math.random()*100+'vw';
+      h.style.animationDuration=(7+Math.random()*8)+'s';
+      h.style.opacity=(0.06+Math.random()*0.16);
+      h.style.transform='rotate(45deg) scale('+(0.7+Math.random()*1.6)+')';
+      document.body.appendChild(h);
+      setTimeout(()=>h.remove(),16000);
+    }
+
+    // ---- NO-OVERLAP PHOTO PLACEMENT ----
+    const MAX_ONSCREEN = 5;
+    const LIFE = 3000;
+    const SPAWN = 900;
+    const PADDING = 16;
+    const active = [];
+
+    function overlaps(a,b){
+      return !(a.r<b.l||b.r<a.l||a.b<b.t||b.b<a.t);
+    }
+
+    function cardRect(){
+      const el = document.getElementById("card");
+      const r = el.getBoundingClientRect();
+      return { l:r.left-PADDING, t:r.top-PADDING, r:r.right+PADDING, b:r.bottom+PADDING };
+    }
+
+    function place(w,h){
+      const vw=innerWidth, vh=innerHeight;
+      const avoid = cardRect();
+
+      for(let i=0;i<80;i++){
+        const l = PADDING + Math.random()*(vw - w - PADDING*2);
+        const t = PADDING + Math.random()*(vh - h - PADDING*2);
+        const rect = { l, t, r:l+w, b:t+h };
+
+        if(overlaps(rect, avoid)) continue;
+        if(active.some(x=>overlaps(rect,x))) continue;
+
+        active.push(rect);
+        return rect;
+      }
+      return null;
+    }
+
+    function makePhoto(){
+      if(!PHOTO_FILES.length) return;
+      if(document.querySelectorAll('.photo-float').length>=MAX_ONSCREEN) return;
+
+      const wrap=document.createElement('div');
+      wrap.className='photo-float';
+      wrap.style.left='-9999px';
+      wrap.style.top='-9999px';
+
+      const img=document.createElement('img');
+      img.src=PHOTO_FILES[Math.floor(Math.random()*PHOTO_FILES.length)];
+      wrap.appendChild(img);
+      document.body.appendChild(wrap);
+
+      img.onload=()=>{
+        const r=wrap.getBoundingClientRect();
+        const spot=place(r.width,r.height);
+        if(!spot){ wrap.remove(); return; }
+
+        wrap.style.left=spot.l+'px';
+        wrap.style.top=spot.t+'px';
+
+        setTimeout(()=>{
+          const i=active.indexOf(spot);
+          if(i>-1) active.splice(i,1);
+          wrap.remove();
+        },LIFE+150);
+      };
+
+      img.onerror=()=>wrap.remove();
+    }
+
+    setInterval(makeHeart,520);
+    setInterval(makePhoto,SPAWN);
+    for(let i=0;i<3;i++) setTimeout(makePhoto,i*250);
+  </script>
+
+</body>
+</html>
+
+
